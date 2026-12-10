@@ -1,20 +1,28 @@
-# 📊 Observatorio Crossref en Microsoft Fabric: Arquitectura Medallion & Ingesta Incremental
+# 🚀 Observatorio Crossref en Microsoft Fabric
 
-Este proyecto implementa una solución de **ingeniería de datos y analítica end-to-end en Microsoft Fabric**, diseñada para monitorear e integrar la actividad de publicaciones de cinco revistas científicas relevantes (*Nature*, *Science*, *PLOS One*, *Scientific Reports* y *Nature Communications*) consumiendo la API pública de **Crossref**.
-
-> 🙏 **Agradecimiento y Créditos:** Proyecto desarrollado siguiendo el caso práctico y la guía de **Vicente Antonio Magallanes** en el programa **Data Days 2026**.
+Solución end-to-end de ingeniería de datos en **Microsoft Fabric**: Arquitectura Medallion, ingesta incremental con PySpark gestionada por control de Watermark y modelo semántico en modo **Direct Lake** para monitorear la actividad de la API pública de Crossref.
 
 ---
 
-## 🎯 Alcance y Preguntas de Negocio
+## 📌 Descripción del Proyecto
 
-El observatorio responde a cinco preguntas estratégicas sobre la actividad de metadatos analizados:
+El **Observatorio Crossref** es una solución diseñada para monitorear, integrar e inspeccionar de manera continua la actividad de publicaciones científicas de 5 revistas académicas de alto impacto:
+* *Nature*
+* *Science*
+* *PLOS One*
+* *Scientific Reports*
+* *Nature Communications*
 
-1. **Volumen Semanal:** ¿Cuántos registros nuevos incorpora cada revista por semana?
-2. **Tendencia y Variación:** ¿Qué revistas aumentan o reducen su actividad frente a la media de las 4 semanas anteriores?
-3. **Concentración por Editorial:** ¿Qué editoriales concentran la mayor parte de las publicaciones observadas?
-4. **Distribución por Tipo de Documento:** ¿Cómo se clasifican las obras (ej. 100 % *journal-article*)?
-5. **Calidad y Completitud de Metadatos:** ¿Qué porcentaje de registros cuenta con ORCID (53,7 %), resumen (40,6 %) y licencia abierta (98,3 %)?
+A través del consumo de la API REST pública de Crossref, el sistema ingiere metadatos bibliográficos, ejecuta transformaciones de limpieza y deduplicación en capas, y expone un modelo semántico analítico optimizado para consultar tendencias semanales y evaluar la completitud de los datos en tiempo real.
+
+---
+
+## 🛠️ Aspectos Técnicos Destacados
+
+* **Ingesta Incremental Robustecida:** Carga inicial acotada a los 70 días anteriores. Cargas subsecuentes gestionadas mediante tabla de control de Watermark (UTC) con un solapamiento de 24 horas (`from-update-date` / `until-update-date`) para capturar actualizaciones tardías de metadatos.
+* **Control de Inmutabilidad y MERGE:** Deduplicación por clave de DOI (`doi_key`) en la capa Silver para evitar registros duplicados producto del solapamiento.
+* **Orquestación Automática:** Data Pipeline programado para ejecución diaria a las 08:00 UTC con reintentos configurados.
+* **Modelado y Consumo Direct Lake:** Modelo semántico optimizado en modo Direct Lake con medidas DAX para evaluar variaciones semanales y porcentajes de cobertura de metadatos.
 
 ---
 
@@ -42,19 +50,34 @@ La solución está construida sobre una **Arquitectura Medallion** en un Lakehou
        │
        ▼ (Conexión Direct Lake)
 [ Modelo Semántico Direct Lake ] ➔ `SM_Crossref_Observatorio`
-       │
-       ▼
-[ Reporte Power BI (2 Páginas) ] ➔ Pulso Semanal & Composición de Metadatos
-Aspectos Clave de Ingeniería:
-Ingesta Incremental Robustecida: Carga inicial acotada a los 70 días anteriores. Cargas subsecuentes gestionadas mediante tabla de control de Watermark (UTC) con un solapamiento de 24 horas (from-update-date / until-update-date) para capturar actualizaciones tardías de metadatos.
-Control de Inmutabilidad y MERGE: Deduplicación por clave de DOI (doi_key) en la capa Silver para evitar registros duplicados producto del solapamiento.
-Orquestación Automática: Data Pipeline programado para ejecución diaria a las 08:00 con reintentos configurados.
-Modelado y Consumo Direct Lake: Modelo semántico optimizado en modo Direct Lake con medidas DAX para variaciones semanales y porcentajes de cobertura de metadatos.
-📁 Estructura del Repositorio
+```
+
+---
+
+## 🎯 Preguntas de Negocio e Indicadores Clave (KPIs)
+
+El modelo semántico y las medidas analíticas responden dinámicamente a las siguientes cuestiones operativas:
+
+* **Clasificación por Tipo de Documento:** Categorización automática de las obras según la taxonomía de la API de Crossref (enfocada en `journal-article`).
+* **Calidad y Completitud de Metadatos:** Monitoreo continuo del porcentaje de publicaciones que cuentan con:
+  * 🆔 Identificador digital de autor (**ORCID**)
+  * 📝 Resumen técnico (**Abstract**)
+  * 🔓 Cobertura de **Licencia Abierta**
+* **Tendencia Semanal:** Cálculo de promedios móviles a 4 semanas y porcentaje de variación de publicaciones en la última semana cerrada.
+
+---
+
+## 📁 Estructura del Repositorio
+
+```text
 .
-├── notebooks/
-│   └── crossref_incremental.py      # Código PySpark (Bronze, Silver, Gold y Control)
-├── informe/
-│   ├── Observatorio_Crossref.pbip    # Proyecto del reporte Power BI
-│   └── definition/                   # Definiciones TMDL del Modelo Semántico Direct Lake
-└── README.md                         # Documentación principal del pr
+├── NB_Carga_Incremental.py    # Script PySpark para ingesta incremental (Bronze, Silver, Gold y Watermark)
+├── medidas_dax.md             # Fórmulas y definiciones DAX para el Modelo Semántico Direct Lake
+└── README.md                  # Documentación principal del proyecto
+```
+
+---
+
+## 👤 Créditos y Reconocimientos
+
+Proyecto desarrollado tomando como referencia la arquitectura y caso práctico expuesto por **Vicente Antonio Magallanes** en **Data Days 2026**.
